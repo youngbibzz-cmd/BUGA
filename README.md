@@ -1,6 +1,6 @@
 # BÙGÀ — Wear Your Confidence
 
-A responsive fashion storefront with a React/Vite and Bootstrap 5 frontend, an Express API, and a persistent SQLite catalog/order database. The sample catalog is seeded on first start. The API validates checkout and stock on the server and only marks orders paid after Paystack verification.
+A responsive fashion storefront with a React/Vite and Bootstrap 5 frontend, an Express API, and a MongoDB Atlas catalog/order database. The sample catalog is seeded on first start. The API validates checkout and stock on the server and only marks orders paid after Paystack verification.
 
 ## Requirements
 
@@ -11,12 +11,12 @@ A responsive fashion storefront with a React/Vite and Bootstrap 5 frontend, an E
 ## Run locally
 
 1. Install packages: `npm install`
-2. Copy `.env.example` to `.env` and set a private admin email/password. Keep the Paystack test key until test payments are complete.
+2. Copy `.env.example` to `.env`, set `MONGO_URI` and a private admin email/password. Keep the Paystack test key until test payments are complete.
 3. In one terminal run the API: `npm run server`.
 4. In another terminal run the storefront: `npm run dev`.
 5. Open the Vite URL shown in the terminal. The Vite development server proxies `/api` requests to `http://localhost:3000`.
 
-The database is created at `data/buga.sqlite` by default. Override its location with `DATABASE_PATH`; uploaded product images are written to `public/uploads` by default and can be moved with `UPLOADS_DIR`. Do not put database files or uploaded customer/store data in source control; runtime data directories are ignored. Back up the SQLite file and its WAL files together when the app is stopped.
+The backend connects to MongoDB Atlas using `MONGO_URI` and uses the `buga` database by default (override with `MONGODB_DB`). It creates the required collections and indexes and seeds the sample catalog only when the products collection is empty. Uploaded product images are written to `public/uploads` by default and can be moved with `UPLOADS_DIR`. Keep the URI private and out of source control.
 
 ## Configure before launch
 
@@ -29,17 +29,17 @@ The database is created at `data/buga.sqlite` by default. Override its location 
 
 ## Production build
 
-Run `npm run build`, then `npm start`. The Express server serves `dist/` and the API from the same origin. Use a Node hosting platform that supports a persistent disk for the SQLite database. Example Render setup:
+Run `npm run build`, then `npm start`. The Express server serves `dist/` and the API from the same origin. Use a Node hosting platform connected to your MongoDB Atlas cluster. Example Render setup:
 
 - Build command: `npm ci && npm run build`
 - Start command: `npm start`
-- Attach a persistent disk mounted at `/var/data`; set `DATABASE_PATH=/var/data/buga.sqlite`.
-- Set `UPLOADS_DIR=/var/data/uploads` so admin-uploaded product images survive deployments.
+- Add `MONGO_URI` as a private environment variable and set `MONGODB_DB=buga`.
+- If admins upload product images, attach a persistent disk at `/var/data` and set `UPLOADS_DIR=/var/data/uploads` so those files survive deployments.
 - Configure all server secrets in the host's environment settings, not in the repository. Use a live Paystack secret only after test-mode checkout and payment verification have been tested.
 - Point the custom domain's DNS records at the hosting provider, add the domain in its dashboard, and enable its managed TLS/HTTPS certificate. Set `PUBLIC_URL=https://your-domain`.
 - Set `NODE_ENV=production` to enable production security headers and secure admin cookies.
 
-SQLite is appropriate for a single application instance with a persistent volume. For horizontally scaled deployments, use a managed PostgreSQL database and update the database adapter before running multiple app instances.
+MongoDB Atlas stores the catalog, orders, admin sessions, settings, contacts, and newsletter subscriptions. For production, keep `MONGO_URI` in the hosting provider’s private environment settings. Uploaded files still need durable storage in production.
 
 ## Implemented features
 

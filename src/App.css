@@ -3,8 +3,7 @@
 .announcement span { margin: 0 7px; color: #d7b6bb; }
 .announcement a { text-decoration: underline; text-underline-offset: 3px; }
 .site-header { height: 75px; padding: 0 7.2%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: #fbfaf8; position: relative; z-index: 4; }
-.brand-mark { font-family: var(--serif); font-size: 29px; font-weight: 500; line-height: 1; letter-spacing: .13em; color: var(--wine); }
-.brand-mark span { display: inline-block; vertical-align: top; margin: 1px 0 0 3px; font: 8px 'DM Sans', sans-serif; letter-spacing: 0; }
+.brand-mark { display: block; width: 140px; height: 68px; background: url('/buga-logo.png') center / contain no-repeat; font-size: 0; }
 .main-nav, .header-actions { display: flex; align-items: center; gap: 28px; }
 .main-nav a, .header-actions button { padding: 8px 0; border: 0; background: transparent; color: var(--ink); font-size: 10px; letter-spacing: .08em; }
 .main-nav a { position: relative; }
@@ -119,7 +118,7 @@
 
 .site-footer { padding: 55px 8.3% 20px; color: #eee9e5; background: #241e1d; }
 .footer-main { display: flex; justify-content: space-between; padding-bottom: 45px; }
-.brand-mark-light { display: inline-block; color: #f8f3ed; }
+.brand-mark-light { display: inline-block; }
 .footer-brand p { margin: 17px 0 17px; color: #b7adaa; font-size: 10px; line-height: 1.8; }
 .footer-social { font-size: 9px; }
 .footer-links { display: flex; gap: clamp(45px, 10vw, 145px); padding-top: 6px; }
@@ -282,7 +281,7 @@
   .announcement span { margin: 0 3px; }
   .site-header { height: 63px; grid-template-columns: 1fr auto 1fr; padding: 0 5%; }
   .mobile-toggle { display: block; justify-self: start; padding: 6px 6px 6px 0; border: 0; background: transparent; color: var(--wine); font-size: 18px; }
-  .brand-mark { font-size: 25px; }
+  .brand-mark { width: 124px; height: 61px; }
   .main-nav { position: absolute; top: 63px; right: 0; left: 0; display: none; align-items: stretch; gap: 0; padding: 7px 5% 14px; border-top: 1px solid var(--line); background: #fbfaf8; box-shadow: 0 8px 15px #1e15130d; }
   .main-nav.is-open { display: flex; flex-direction: column; }
   .main-nav a { padding: 12px 0; border-bottom: 1px solid #eee9e3; font-size: 10px; }
@@ -378,3 +377,17 @@
   .admin-shipping { padding: 14px; }
   .admin-shipping-form .checkout-row { flex-direction: column; gap: 0; }
 }
+
+.account-backdrop { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(30, 25, 23, .62); backdrop-filter: blur(3px); animation: fade-in .2s; }
+.account-panel { position: relative; width: min(440px, 100%); max-height: 92vh; padding: 42px clamp(24px, 7vw, 54px); overflow: auto; background: #fbfaf8; box-shadow: 0 24px 80px #0002; }
+.account-panel > .eyebrow { margin: 0 0 12px; color: var(--burgundy); }
+.account-panel h2 { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 30px; font-weight: 400; }
+.account-intro, .account-signed-in p { margin: 13px 0 0; color: #746d68; font-size: 10px; line-height: 1.8; }
+.account-signed-in strong { color: var(--wine); font-weight: 500; }
+.account-signed-in .button { width: 100%; justify-content: center; margin-top: 24px; }
+.account-form { padding-top: 16px; }
+.account-form .button { width: 100%; justify-content: center; margin-top: 5px; }
+.password-note { margin: -5px 0 12px; color: #827873; font-size: 8px; }
+.account-switch { display: block; margin: 18px auto 0; padding: 5px; border: 0; background: transparent; color: var(--burgundy); font-size: 9px; text-decoration: underline; text-underline-offset: 3px; }
+.account-message { margin: 14px 0 0; color: #5d6753; text-align: center; font-size: 9px; }
+.account-trigger { color: var(--wine) !important; }

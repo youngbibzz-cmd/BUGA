@@ -24,7 +24,7 @@ const contactEmail = import.meta.env.VITE_CONTACT_EMAIL || 'hello@bugafashion.co
 const instagramUrl = import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com/'
 
 function BrandMark({ light = false }) {
-  return <a className={`brand-mark${light ? ' brand-mark-light' : ''}`} href="#home" aria-label="BÙGÀ home">BÙGÀ<span>®</span></a>
+  return <a className={`brand-mark${light ? ' brand-mark-light' : ''}`} href="#home" aria-label="BÙGÀ — Wear Your Confidence">BÙGÀ</a>
 }
 
 function ProductCard({ product, onOpen, index }) {
@@ -65,6 +65,8 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
   const [admin, setAdmin] = useState(() => new URLSearchParams(location.search).has('admin'))
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [accountUser, setAccountUser] = useState(null)
   const [shipping, setShipping] = useState({ lagosFee: 3500, nationalFee: 5000, freeShippingThreshold: 150000 })
   const [checkoutState, setCheckoutState] = useState('')
   const [paymentResult, setPaymentResult] = useState(null)
@@ -76,6 +78,14 @@ function App() {
   useEffect(() => {
     localStorage.setItem('buga-cart', JSON.stringify(cart))
   }, [cart])
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/auth/me').then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (active) setAccountUser(data?.user || null) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     fetch('/api/products').then((response) => response.ok ? response.json() : null)
@@ -227,6 +237,7 @@ function App() {
         <BrandMark />
         <div className="header-actions">
           <button className="search-trigger" onClick={() => document.getElementById('product-search')?.focus()} aria-label="Search">Search <span>⌕</span></button>
+          <button className="account-trigger" onClick={() => setAccountOpen(true)} aria-label={accountUser ? `Account for ${accountUser.name}` : 'Create or sign in to your account'}>{accountUser ? accountUser.name.split(' ')[0] : 'Account'}</button>
           <button className="bag-trigger" onClick={() => setDrawer('cart')} aria-label={`Shopping bag, ${itemCount} items`}>Bag <span>({itemCount})</span></button>
         </div>
       </header>
@@ -309,7 +320,81 @@ function App() {
           : drawer === 'checkout' ? <form className="checkout-form" onSubmit={submitCheckout}><p className="checkout-intro">Your pieces are almost on their way. Add your delivery details to continue to secure payment.</p><div className="checkout-items">{cart.map((item) => <p key={item.key}><span>{item.name} · {item.size} × {item.quantity}</span><strong>{money(item.price * item.quantity)}</strong></p>)}<p><span>Subtotal</span><strong>{money(subtotal)}</strong></p><p><span>Delivery {checkoutState ? `· ${checkoutState}` : '· estimate'}</span><strong>{shippingFee ? money(shippingFee) : 'Complimentary'}</strong></p><p className="checkout-total"><span>Total</span><strong>{money(subtotal + shippingFee)}</strong></p></div><label>Full name<input name="name" autoComplete="name" required maxLength="120" /></label><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" /></label><label>Phone number<input name="phone" type="tel" autoComplete="tel" required maxLength="24" /></label><label>Delivery address<textarea name="address" autoComplete="street-address" rows="2" required maxLength="400" /></label><div className="checkout-row"><label>State<input name="state" value={checkoutState} onChange={(event) => setCheckoutState(event.target.value)} required maxLength="80" /></label><label>City<input name="city" required maxLength="80" /></label></div><label>Order notes <span className="optional">(optional)</span><textarea name="notes" rows="2" maxLength="500" /></label>{checkoutError && <p className="form-error" role="alert">{checkoutError}</p>}<button disabled={busy || !cart.length} className="button button-dark checkout-button">{busy ? 'Preparing secure checkout…' : 'Continue to secure payment'} <span>↗</span></button><p className="secure-note">Secure payment powered by Paystack. BÙGÀ never sees or stores your card details.</p></form>
             : <form className="checkout-form contact-form" onSubmit={submitContact}><p className="checkout-intro">Our Lagos team is here to help with a fitting question, an order, or anything else.</p><label>Your name<input name="name" required maxLength="120" /></label><label>Email address<input name="email" type="email" required maxLength="254" /></label><label>Your message<textarea name="message" rows="5" required maxLength="2000" /></label><button disabled={busy} className="button button-dark checkout-button">{busy ? 'Sending…' : 'Send your message'} <span>↗</span></button><a className="text-link" href={whatsappUrl('Hello BÙGÀ')} target="_blank" rel="noreferrer">Prefer WhatsApp? Start a conversation ↗</a></form>}</aside></div>}
 
+      {accountOpen && <AccountPanel currentUser={accountUser} onClose={() => setAccountOpen(false)} onUserChange={setAccountUser} />}
       {admin && <AdminPanel onClose={() => setAdmin(false)} onProducts={setInventory} />}
+    </div>
+  )
+}
+
+function AccountPanel({ currentUser, onClose, onUserChange }) {
+  const [mode, setMode] = useState('register')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    setLoading(true)
+    setMessage('')
+    try {
+      const response = await fetch(`/api/auth/${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mode === 'register' ? { name, email, password } : { email, password }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not complete your request.')
+      onUserChange(data.user)
+      setPassword('')
+      setMessage(mode === 'register' ? 'Your account is ready.' : 'You are signed in.')
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function signOut() {
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' })
+      if (!response.ok) throw new Error('Could not sign out. Please try again.')
+      onUserChange(null)
+      setMode('login')
+      setMessage('You are signed out.')
+    } catch (error) { setMessage(error.message) }
+  }
+
+  return (
+    <div className="account-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="account-panel" role="dialog" aria-modal="true" aria-labelledby="account-title">
+        <button className="close-button" onClick={onClose} aria-label="Close account">×</button>
+        <p className="eyebrow">BÙGÀ account</p>
+        <h2 id="account-title">{currentUser ? `Welcome, ${currentUser.name.split(' ')[0]}.` : mode === 'register' ? 'Make yourself at home.' : 'Welcome back.'}</h2>
+        {currentUser ? (
+          <div className="account-signed-in">
+            <p>You’re signed in as <strong>{currentUser.email}</strong>.</p>
+            <p>Your account is ready for your next BÙGÀ find.</p>
+            <button className="button button-dark" onClick={signOut}>Sign out</button>
+          </div>
+        ) : (
+          <>
+            <p className="account-intro">{mode === 'register' ? 'Create an account to make your next visit feel like yours.' : 'Sign in to your BÙGÀ account.'}</p>
+            <form className="checkout-form account-form" onSubmit={submit}>
+              {mode === 'register' && <label>Your name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required maxLength="120" /></label>}
+              <label>Email address<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength="254" /></label>
+              <label>Password<input type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} required minLength="10" maxLength="128" /></label>
+              {mode === 'register' && <p className="password-note">Use at least 10 characters.</p>}
+              <button className="button button-dark" disabled={loading}>{loading ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}</button>
+            </form>
+            <button className="account-switch" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage('') }}>
+              {mode === 'register' ? 'Already have an account? Sign in' : 'New to BÙGÀ? Create an account'}
+            </button>
+          </>
+        )}
+        {message && <p className={message.startsWith('Your account') || message.startsWith('You are signed') ? 'account-message' : 'form-error'} role="status">{message}</p>}
+      </section>
     </div>
   )
 }
@@ -324,6 +409,7 @@ function AdminPanel({ onClose, onProducts }) {
   const [shippingSettings, setShippingSettings] = useState({ lagosFee: 3500, nationalFee: 5000, freeShippingThreshold: 150000, deliveryPolicy: '' })
   const [editingId, setEditingId] = useState('')
   const [message, setMessage] = useState('')
+  const [adminName, setAdminName] = useState('Yetty')
   const [loading, setLoading] = useState(false)
   const emptyProduct = { name: '', category: 'Dresses', price: '', sizes: 'S, M, L', colors: 'Black, Cream', stock: '0', description: '', images: [], tag: 'New arrival', madeToOrder: false }
   const [form, setForm] = useState(emptyProduct)
@@ -344,6 +430,7 @@ function AdminPanel({ onClose, onProducts }) {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Could not sign in.')
       setToken('authenticated'); sessionStorage.setItem('buga-admin', '1')
+      setAdminName(data.name || 'Admin')
       setMessage('Signed in securely.')
     } catch (error) { setMessage(error.message) } finally { setLoading(false) }
   }
@@ -432,7 +519,7 @@ function AdminPanel({ onClose, onProducts }) {
     <div className="admin-backdrop">
       <section className="admin-panel">
         <div className="admin-heading">
-          <div><p className="eyebrow">BÙGÀ studio</p><h2>Store management</h2></div>
+          <div><p className="eyebrow">BÙGÀ studio</p><h2>{adminName} · Store management</h2></div>
           <button className="close-button" onClick={onClose} aria-label="Close admin">×</button>
         </div>
         {!token ? (
